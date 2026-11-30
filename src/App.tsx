@@ -19,18 +19,28 @@ const INITIAL_HUD: HudSnapshot = {
   stamina: 100,
   hasGun: false,
   ammo: 0,
+  isScoped: false,
+  aimTargetLocked: false,
   isFlying: false,
-  repMultiplier: 1,
-  bustedProgress: 0,
+  isSitting: false,
+  isClimbing: false,
+  onRoof: false,
+  canClimbBuilding: false,
   inVehicle: false,
+  inHelicopter: false,
+  inTank: false,
   vehicleName: null,
   vehicleCategory: null,
   canEnterVehicle: false,
   nearbyVehicleName: null,
   nearbyVehicleCategory: null,
+  nearestPoliceDist: null,
+  districtName: 'Los Santos USA',
+  repMultiplier: 1,
+  bustedProgress: 0,
   activeTask: null,
   activities: [],
-  timeOfDayLabel: 'Sunset',
+  timeOfDayLabel: 'Day',
   lossReason: null,
 };
 
@@ -41,12 +51,14 @@ export default function App() {
 
   const [gameState, setGameState] = useState<GameState>('TITLE_MENU');
   const [muted, setMuted] = useState(false);
+  const [musicEnabled, setMusicEnabled] = useState(true);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [contextLost, setContextLost] = useState(false);
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
 
   const keysRef = useRef<Set<string>>(new Set());
   const stickRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const turnRef = useRef<number>(0);
   const touchBoostRef = useRef(false);
   const interactQueuedRef = useRef(false);
   const attackQueuedRef = useRef(false);
@@ -62,6 +74,7 @@ export default function App() {
     }
     keysRef.current.clear();
     stickRef.current = { x: 0, y: 0 };
+    turnRef.current = 0;
     touchBoostRef.current = false;
     interactQueuedRef.current = false;
     attackQueuedRef.current = false;
@@ -76,7 +89,16 @@ export default function App() {
   const toggleMute = useCallback(() => {
     setMuted((prev) => {
       const next = !prev;
-      sound.muted = next;
+      sound.setMuted(next);
+      return next;
+    });
+  }, []);
+
+  const toggleMusic = useCallback(() => {
+    sound.unlock();
+    setMusicEnabled((prev) => {
+      const next = !prev;
+      sound.setMusicEnabled(next);
       return next;
     });
   }, []);
@@ -96,6 +118,10 @@ export default function App() {
 
   const handleJoystickMove = useCallback((x: number, y: number) => {
     stickRef.current = { x, y };
+  }, []);
+
+  const handleTurnChange = useCallback((dir: number) => {
+    turnRef.current = dir;
   }, []);
 
   const handleBoostChange = useCallback((active: boolean) => {
@@ -118,11 +144,35 @@ export default function App() {
     setHud(engine.getHudSnapshot());
   }, []);
 
+  const handleToggleScope = useCallback(() => {
+    sound.unlock();
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.toggleScope();
+    setHud(engine.getHudSnapshot());
+  }, []);
+
   const handleToggleFly = useCallback(() => {
     sound.unlock();
     const engine = engineRef.current;
     if (!engine) return;
     engine.toggleFly();
+    setHud(engine.getHudSnapshot());
+  }, []);
+
+  const handleSpawnHeli = useCallback(() => {
+    sound.unlock();
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.spawnHelicopter();
+    setHud(engine.getHudSnapshot());
+  }, []);
+
+  const handleClimbOrSit = useCallback(() => {
+    sound.unlock();
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.toggleClimbOrSit();
     setHud(engine.getHudSnapshot());
   }, []);
 
@@ -151,8 +201,20 @@ export default function App() {
         handleToggleGun();
         return;
       }
+      if (code === 'KeyZ' && !e.repeat) {
+        handleToggleScope();
+        return;
+      }
       if (code === 'KeyQ' && !e.repeat) {
         handleToggleFly();
+        return;
+      }
+      if (code === 'KeyH' && !e.repeat) {
+        handleSpawnHeli();
+        return;
+      }
+      if (code === 'KeyC' && !e.repeat) {
+        handleClimbOrSit();
         return;
       }
       if (code === 'KeyP' && !e.repeat) {
@@ -173,6 +235,7 @@ export default function App() {
 
     const onBlur = () => {
       keysRef.current.clear();
+      turnRef.current = 0;
       touchBoostRef.current = false;
     };
 
@@ -184,7 +247,7 @@ export default function App() {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [handleToggleFly, handleToggleGun, restartGame, startGame]);
+  }, [handleClimbOrSit, handleSpawnHeli, handleToggleFly, handleToggleGun, handleToggleScope, restartGame, startGame]);
 
   // Mount isolated Three.js WebGL Engine once
   useEffect(() => {
@@ -221,6 +284,7 @@ export default function App() {
       const sy = stickRef.current.y;
       const moveX = Math.abs(sx) > 0.05 ? sx : kx;
       const moveY = Math.abs(sy) > 0.05 ? sy : ky;
+      const turnX = turnRef.current;
       const boost = keys.has('ShiftLeft') || keys.has('ShiftRight') || touchBoostRef.current;
       const interactPressed = interactQueuedRef.current;
       const attackPressed = attackQueuedRef.current;
@@ -229,7 +293,7 @@ export default function App() {
 
       engine.update(
         dt,
-        { moveX, moveY, boost, interactPressed, attackPressed },
+        { moveX, moveY, turnX, boost, interactPressed, attackPressed },
         playing,
       );
 
@@ -264,6 +328,7 @@ export default function App() {
 
     return () => {
       window.removeEventListener('resize', onResize);
+      sound.stopMusic();
       engine.dispose();
       engineRef.current = null;
     };
@@ -277,6 +342,12 @@ export default function App() {
         onMouseDown={(e) => {
           if (gameState === 'PLAYING' && e.button === 0 && !phoneOpen) {
             attackQueuedRef.current = true;
+          }
+        }}
+        onContextMenu={(e) => {
+          if (gameState === 'PLAYING' && !phoneOpen) {
+            e.preventDefault();
+            handleToggleScope();
           }
         }}
         className="h-full w-full"
@@ -304,14 +375,20 @@ export default function App() {
         <GameHUD
           hud={hud}
           muted={muted}
+          musicEnabled={musicEnabled}
           phoneOpen={phoneOpen}
           minimapRef={minimapRef}
           onToggleMute={toggleMute}
+          onToggleMusic={toggleMusic}
           onTogglePhone={togglePhone}
           onToggleGun={handleToggleGun}
+          onToggleScope={handleToggleScope}
           onToggleFly={handleToggleFly}
+          onSpawnHeli={handleSpawnHeli}
+          onClimbOrSit={handleClimbOrSit}
           onRestart={restartGame}
           onJoystickMove={handleJoystickMove}
+          onTurnChange={handleTurnChange}
           onBoostChange={handleBoostChange}
           onInteract={handleInteract}
           onAttack={handleAttack}

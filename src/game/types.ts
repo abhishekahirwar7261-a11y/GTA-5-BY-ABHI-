@@ -4,7 +4,7 @@ export type LossReason = 'WASTED' | 'BUSTED' | null;
 
 export type TaskType = 'CASH_DROP' | 'GETAWAY' | 'STUNT_RUN' | 'HEIST_BAG';
 
-export type VehicleCategory = 'car' | 'truck' | 'bike' | 'police';
+export type VehicleCategory = 'car' | 'truck' | 'bike' | 'police' | 'helicopter' | 'tank';
 
 export type VehicleKind =
   | 'muscle'
@@ -15,7 +15,9 @@ export type VehicleKind =
   | 'semi'
   | 'sportbike'
   | 'cruiserbike'
-  | 'police';
+  | 'police'
+  | 'helicopter'
+  | 'tank';
 
 export type BuildingStyle =
   | 'tower'
@@ -30,7 +32,13 @@ export type BuildingStyle =
   | 'club'
   | 'warehouse'
   | 'policehq'
-  | 'park';
+  | 'park'
+  | 'market'
+  | 'school'
+  | 'indiaGate'
+  | 'burjDubai'
+  | 'cnTower'
+  | 'kremlin';
 
 export interface BuildingDef {
   id: string;
@@ -43,14 +51,23 @@ export interface BuildingDef {
   accentColor: number;
   style: BuildingStyle;
   label?: string;
+  district?: string;
   isPark?: boolean;
   isSafehouse?: boolean;
+  walkInDoor?: boolean;
+  doorWidth?: number;
 }
 
 export interface NamedSpot3D {
   name: string;
   x: number;
   z: number;
+}
+
+export interface BenchSpot {
+  x: number;
+  z: number;
+  yaw: number;
 }
 
 export interface TaskObjective {
@@ -87,15 +104,25 @@ export interface HudSnapshot {
   stamina: number;
   hasGun: boolean;
   ammo: number;
+  isScoped: boolean;
+  aimTargetLocked: boolean;
   isFlying: boolean;
-  repMultiplier: number;
-  bustedProgress: number;
+  isSitting: boolean;
+  isClimbing: boolean;
+  onRoof: boolean;
+  canClimbBuilding: boolean;
   inVehicle: boolean;
+  inHelicopter: boolean;
+  inTank: boolean;
   vehicleName: string | null;
   vehicleCategory: VehicleCategory | null;
   canEnterVehicle: boolean;
   nearbyVehicleName: string | null;
   nearbyVehicleCategory: VehicleCategory | null;
+  nearestPoliceDist: number | null;
+  districtName: string;
+  repMultiplier: number;
+  bustedProgress: number;
   activeTask: {
     title: string;
     callout: string;
@@ -113,6 +140,7 @@ export interface HudSnapshot {
 export interface InputState {
   moveX: number;
   moveY: number;
+  turnX: number;
   boost: boolean;
   interactPressed: boolean;
   attackPressed: boolean;

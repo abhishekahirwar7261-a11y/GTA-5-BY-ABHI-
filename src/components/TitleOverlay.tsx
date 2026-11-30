@@ -66,10 +66,10 @@ export function TitleOverlay({ bestScore, onStart }: TitleOverlayProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
             <div className="rounded-lg border border-white/8 bg-[#161D2B] p-3.5">
               <h2 className="font-display text-base font-semibold tracking-wide text-emerald-400">
-                How to Score &amp; Loot
+                Real-World Global City &amp; Actions
               </h2>
               <p className="mt-1 text-slate-300 leading-relaxed text-xs sm:text-sm">
-                Play as <strong className="text-white">Abhi (1000 HP)</strong> in a massive 3D city! Fly like Spider-Man, equip a <strong className="text-white">1-Click Gun</strong>, drive high-speed Cars, Trucks, Bikes or Police Cars, and loot roaming pedestrians.
+                Explore <strong className="text-white">India Gate, Burj Dubai, CN Tower, Kremlin &amp; USA</strong> with a River, Bridges, Market, Park &amp; School! Solid buildings (climb roofs with C), fly Helicopters (H), aim with Gun Scope (Z), and track Police Red Dots on Radar!
               </p>
             </div>
             <div className="rounded-lg border border-white/8 bg-[#161D2B] p-3.5">
@@ -77,7 +77,7 @@ export function TitleOverlay({ bestScore, onStart }: TitleOverlayProps) {
                 Phone by Abhi (Press P)
               </h2>
               <p className="mt-1 text-slate-300 leading-relaxed text-xs sm:text-sm font-mono-num">
-                <strong className="text-white">10</strong> Bike · <strong className="text-white">110</strong> Car · <strong className="text-white">500</strong> Gun · <strong className="text-white">1000</strong> Truck · <strong className="text-white">911</strong> Police Car
+                <strong className="text-white">10</strong> Bike · <strong className="text-white">110</strong> Car · <strong className="text-white">200</strong> Tank · <strong className="text-white">500</strong> Gun · <strong className="text-white">777</strong> Heli · <strong className="text-white">1000</strong> Truck · <strong className="text-white">911</strong> Police
               </p>
             </div>
           </div>
@@ -85,10 +85,10 @@ export function TitleOverlay({ bestScore, onStart }: TitleOverlayProps) {
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-xs text-slate-300">
             <div className="space-y-1">
               <div>
-                <span className="font-semibold text-white">Laptop:</span> WASD move · G 1-click gun · Q Spider-Man fly · E ride · Space shoot · Shift boost · P phone
+                <span className="font-semibold text-white">Laptop:</span> WASD / Arrows move · G gun · Z / Right-Click scope · H heli · C climb/sit · Q fly · E ride · Space shoot · P phone
               </div>
               <div>
-                <span className="font-semibold text-white">Mobile:</span> Left stick steer · 1-Click Gun, Fly, Shoot, Ride &amp; Boost buttons
+                <span className="font-semibold text-white">Mobile:</span> Stick + Left/Right turn buttons (walk &amp; fly) · Gun, Scope, Heli, Climb/Sit, Fly, Shoot, Ride &amp; Boost
               </div>
             </div>
 

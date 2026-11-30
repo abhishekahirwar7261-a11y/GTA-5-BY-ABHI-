@@ -1,6 +1,10 @@
 class SoundEngine {
   private ctx: AudioContext | null = null;
   public muted = false;
+  public musicEnabled = true;
+
+  private musicTimer: number | null = null;
+  private musicStep = 0;
 
   private ensureContext(): AudioContext | null {
     if (this.muted) return null;
@@ -20,6 +24,118 @@ class SoundEngine {
 
   public unlock() {
     this.ensureContext();
+    if (this.musicEnabled && !this.muted && this.musicTimer === null) {
+      this.startMusic();
+    }
+  }
+
+  public setMuted(mute: boolean) {
+    this.muted = mute;
+    if (mute) {
+      this.stopMusic();
+    } else if (this.musicEnabled) {
+      this.startMusic();
+    }
+  }
+
+  public setMusicEnabled(enabled: boolean) {
+    this.musicEnabled = enabled;
+    if (!enabled) {
+      this.stopMusic();
+    } else if (!this.muted) {
+      this.startMusic();
+    }
+  }
+
+  // Soft chill GTA-style ambient synth & lo-fi groove in the background
+  public startMusic() {
+    if (typeof window === 'undefined' || this.musicTimer !== null || !this.musicEnabled || this.muted) {
+      return;
+    }
+    const chords = [
+      [130.81, 196.0, 246.94, 293.66], // Cmaj9
+      [110.0, 164.81, 196.0, 246.94],  // Am9
+      [87.31, 130.81, 174.61, 220.0],  // Fmaj7
+      [98.0, 146.83, 196.0, 220.0],    // G6
+    ];
+    const bassNotes = [65.41, 55.0, 43.65, 49.0];
+
+    const tickMusic = () => {
+      if (this.muted || !this.musicEnabled) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const bar = Math.floor(this.musicStep / 4) % chords.length;
+      const beat = this.musicStep % 4;
+      const chord = chords[bar];
+
+      // Warm electric-piano pad on beat 0 of every bar
+      if (beat === 0) {
+        chord.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(780, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.016 - idx * 0.002, now + 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.9);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 1.95);
+        });
+      }
+
+      // Soft warm sub-bass pulse on beats 0 and 2
+      if (beat === 0 || beat === 2) {
+        const bass = ctx.createOscillator();
+        const bGain = ctx.createGain();
+        bass.type = 'sine';
+        bass.frequency.setValueAtTime(bassNotes[bar], now);
+        bGain.gain.setValueAtTime(0.001, now);
+        bGain.gain.linearRampToValueAtTime(0.032, now + 0.04);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        bass.connect(bGain);
+        bGain.connect(ctx.destination);
+        bass.start(now);
+        bass.stop(now + 0.7);
+      }
+
+      // Gentle muted rim/hat tick on beats 1 and 3
+      if (beat === 1 || beat === 3) {
+        const hat = ctx.createOscillator();
+        const hGain = ctx.createGain();
+        hat.type = 'sine';
+        hat.frequency.setValueAtTime(beat === 1 ? 520 : 410, now);
+        hat.frequency.exponentialRampToValueAtTime(140, now + 0.05);
+        hGain.gain.setValueAtTime(0.012, now);
+        hGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.06);
+        hat.connect(hGain);
+        hGain.connect(ctx.destination);
+        hat.start(now);
+        hat.stop(now + 0.07);
+      }
+
+      this.musicStep += 1;
+    };
+
+    this.musicTimer = window.setInterval(tickMusic, 540);
+  }
+
+  public stopMusic() {
+    if (this.musicTimer !== null) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
   }
 
   public playPickup() {
@@ -59,6 +175,23 @@ class SoundEngine {
     });
   }
 
+  public playDoorSwing() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.11);
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.14);
+  }
+
   public playCarEnter() {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -75,6 +208,25 @@ class SoundEngine {
     gain.connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.25);
+  }
+
+  public playHelicopterStart() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    for (let i = 0; i < 4; i++) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const t = now + i * 0.08;
+      osc.frequency.setValueAtTime(65 + i * 18, t);
+      gain.gain.setValueAtTime(0.09, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.11);
+    }
   }
 
   public playBoost() {
@@ -98,17 +250,19 @@ class SoundEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
+
+    // Punchy gunshot crack + low thump
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(380, now);
-    osc.frequency.exponentialRampToValueAtTime(55, now + 0.11);
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.12);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.13);
+    osc.stop(now + 0.14);
   }
 
   public playPhoneBeep(freq = 780) {

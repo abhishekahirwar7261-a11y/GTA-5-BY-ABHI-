@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bike, Car, Delete, PhoneCall, ShieldAlert, Sparkles, Truck, X, Crosshair } from 'lucide-react';
+import { Bike, Car, Crosshair, Delete, PhoneCall, Plane, Shield, ShieldAlert, Sparkles, Truck, X } from 'lucide-react';
 import { sound } from '../game/sound';
 
 interface PhoneModalProps {
@@ -10,7 +10,9 @@ interface PhoneModalProps {
 const QUICK_CODES = [
   { code: '10', label: 'Bike', icon: Bike },
   { code: '110', label: 'Car', icon: Car },
+  { code: '200', label: 'Tank', icon: Shield },
   { code: '500', label: 'Gun', icon: Crosshair },
+  { code: '777', label: 'Heli', icon: Plane },
   { code: '1000', label: 'Truck', icon: Truck },
   { code: '911', label: 'Police', icon: ShieldAlert },
   { code: '100', label: 'Heal', icon: Sparkles },
@@ -62,12 +64,12 @@ export function PhoneModal({ onDial, onClose }: PhoneModalProps) {
             status ? (status.ok ? 'text-emerald-400' : 'text-amber-400') : 'text-slate-400'
           }`}
         >
-          {status ? status.text : '10 Bike · 110 Car · 500 Gun · 1000 Truck'}
+          {status ? status.text : '10 Bike · 110 Car · 200 Tank · 500 Gun'}
         </div>
       </div>
 
       {/* Quick Dial Grid */}
-      <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+      <div className="mt-2.5 grid grid-cols-4 gap-1.5">
         {QUICK_CODES.map((item) => {
           const Icon = item.icon;
           return (
