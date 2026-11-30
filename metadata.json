@@ -1,0 +1,6 @@
+{
+  "name": "GTA 5 by abhi",
+  "description": "Open-city street action game inspired by GTA 5 and GTA 6. Complete missions, drive sports cars, outrun police chases, and score big on laptop or mobile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
